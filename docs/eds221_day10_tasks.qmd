@@ -1,0 +1,76 @@
+---
+title: "Madison Ice"
+format: html
+---
+
+```{r}
+library(tidyverse)
+library(here)
+library(janitor)
+library(lubridate)
+```
+
+
+```{r}
+ice_duration_ma <- as.data.frame(
+read_csv(here("data", "ntl33_v7.csv"), na = c("-999", " ", "0")) %>% 
+clean_names()
+)
+
+meteorological_data <- as.data.frame(
+  read_csv(here("data", "ntl20_v6.csv"), na = c("-999", " ")) %>% 
+clean_names()
+)
+
+
+```
+
+
+```{r}
+id_by_lakes <-
+  ice_duration_ma %>% 
+  group_by(year4, lakeid) %>% 
+  summarise(duration = sum(ice_duration, na.rm = TRUE))
+
+ggplot(id_by_lakes, aes (x = year4, y = duration, colour = lakeid)) +
+ geom_col()
+
+```
+
+```{r}
+mean_duration <-
+  ice_duration_ma %>% 
+  group_by(year4) %>% 
+  summarise(mean_ice = mean(ice_duration, na.rm = TRUE))
+
+ggplot(mean_duration, aes (
+  x = year4, y = mean_ice
+)) +
+  geom_line()
+
+# There are large dips every 20-30 yrs
+```
+
+```{r}
+mean_air_temp <-
+  meteorological_data %>% 
+  group_by(year4) %>% 
+  summarise(mean_temp = mean(ave_air_temp_adjusted)) %>% 
+  select(mean_temp, year4)
+
+ggplot(mean_air_temp, aes(x = year4, y = mean_temp)) +
+  geom_line()
+```
+
+
+```{r}
+combined_data <-
+  full_join(mean_air_temp, mean_duration, by = "year4"
+            )
+
+
+ggplot(combined_data, aes(x = year4, y = mean_temp)) +
+  geom_point(color = "blue") +
+  geom_point(aes(x = year4, y = mean_temp ))
+```
+
